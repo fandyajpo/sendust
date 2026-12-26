@@ -2,7 +2,7 @@
 
 **Status:** defined — budgets fixed before measurement
 **Date:** 2026-11-15
-**Scope:** every locally measurable cost the MVP owns: MIME serialization, wire-size accounting, buffer copying, attachment reads, BUSY rejection, close and deadline overhead, and repeated lifecycle cycles. Out of scope: real-relay latency, throughput claims, pooling, and retry.
+**Scope:** every locally measurable cost the MVP owns: MIME serialization, wire-size accounting, buffer copying, attachment reads, DKIM signing, BUSY rejection, close and deadline overhead, and repeated lifecycle cycles. Out of scope: real-relay latency, throughput claims, pooling, and retry.
 
 Budgets are set **before** the benchmarks run, so P13-002…P13-004 test them rather than define them. A budget that later proves unreachable is either remediated or explicitly revised with rationale in P13-005; it is never silently relaxed.
 
@@ -40,6 +40,10 @@ Protocol latency is explicitly **not** measured: the fake relay is local, so eve
 | 1 000 open/close cycles | sequential | descriptors ±2, RSS growth ≤ 16 MiB | No timer or descriptor accumulation |
 | Repeated sends, 100 × 1 MiB | sequential, same message | RSS within 16 MiB of baseline after the loop | Allocator caching is allowed; retained references are not |
 | Serialization scaling | 1 KiB vs 1 MiB vs 10 MiB body | ≤ 2.2× time per 10× body | Proves linearity; catches accidental quadratic work |
+| DKIM sign, small text | 4 KiB body, 1024-bit fixture key | median ≤ 10 ms, p95 ≤ 20 ms | The RSA signature itself; must stay far below every deadline |
+| DKIM sign, 1 MiB text | 1 MiB body | median ≤ 100 ms, p95 ≤ 200 ms | SHA-256 over the canonical body at a ≈10 MB/s floor |
+| DKIM sign, 10 MiB attachment | 10 MiB attachment (13.4 MiB wire) | median ≤ 400 ms, p95 ≤ 800 ms | ≈20 MB/s floor including the output copy; still below 0.4% of the total budget |
+| DKIM sign scaling | 1 MiB vs 10 MiB text body | ≤ 2.2× time per 10× body | Proves the body canonicalization stays linear |
 
 ## 3. Alignment with the contract
 
@@ -55,16 +59,19 @@ Protocol latency is explicitly **not** measured: the fake relay is local, so eve
 | --- | --- | --- |
 | Core serialization and accounting | `crates/sendust-core/tests/perf_serialize.rs` (`#[ignore]`) | `cargo test -p sendust-core --release --test perf_serialize -- --ignored --nocapture --test-threads=1` |
 | Attachment read, copy, and encode | `crates/sendust-core/tests/perf_attachments.rs` (`#[ignore]`) | `cargo test -p sendust-core --release --test perf_attachments -- --ignored --nocapture --test-threads=1` |
+| DKIM signing | `crates/sendust-core/tests/perf_dkim.rs` (`#[ignore]`) | `cargo test -p sendust-core --release --test perf_dkim -- --ignored --nocapture --test-threads=1` |
 | Lifecycle, BUSY, close | `tests/perf/lifecycle.mjs` | `node tests/perf/lifecycle.mjs` after `npm run build:native` |
 | Facade buffer copy | `tests/perf/facade.mjs` | `node tests/perf/facade.mjs` after `npm run build:native` and `npm --workspace ./ts run build` |
 
-Each harness prints one line per metric in a stable format (`metric, p50_us, p95_us, min_us, max_us, iterations`) so two runs can be compared without parsing prose. The Rust harnesses and the lifecycle probe were implemented in P13-002…P13-004; the facade copy probe was added in P16, because the budget had no harness of its own and the copy was only inferred from an equivalent Rust `memcpy`. `check-doc-claims` fails when a row here names a file that does not exist or a `--test` name that has no ignored test.
+Each harness prints one line per metric in a stable format (`metric, p50_us, p95_us, min_us, max_us, iterations`) so two runs can be compared without parsing prose. The Rust harnesses and the lifecycle probe were implemented in P13-002…P13-004; the facade copy probe was added in P16, because the budget had no harness of its own and the copy was only inferred from an equivalent Rust `memcpy`; the signing harness was added in 1.5.0 to close the performance audit's open finding P-09, which had left the signing path unmeasured. `check-doc-claims` fails when a row here names a file that does not exist or a `--test` name that has no ignored test.
+
+The signing metrics measure `DkimSigner::sign` over an already composed wire, so they include the RSA signature, the SHA-256 body and header hashing, and the output copy. The fixture key is the 1024-bit test key the conformance suite uses: the numbers are the floor of the signing cost, not a 2048-bit provider key.
 
 ## 5. Regression thresholds
 
 | Threshold | Value | Where enforced |
 | --- | --- | --- |
-| Gate budget | the table above | The four harnesses in section 4, run as [release checklist](../engineering/release-checklist.md) item 6 at the candidate commit |
+| Gate budget | the table above | The five harnesses in section 4, run as [release checklist](../engineering/release-checklist.md) item 6 at the candidate commit |
 | CI noise allowance | 2× budget median | Only if a harness is ever run on a shared runner |
 | Cross-run instability | > 20% between two runs | The release-gate run records two full runs; an unstable metric is reported but not gated |
 | Correctness bounds | memory, descriptors, connections | Always gated, independent of timing noise |

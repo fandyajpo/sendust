@@ -23,7 +23,7 @@ optimisation candidates are in
 | P-06 | `mime/mod.rs` `Body::Single` | An owned `String` copied from a literal | `&'static str` |
 | P-07 | `attachments/mod.rs` `read_bounded` | Reading into `Vec::new()` let the growth path copy the file, and the buffer could reach twice the file's size | Reserves the file's own length, capped by the limit and still bounded by `take` |
 | P-08 | `dkim/mod.rs` `canonical_body` | A `Vec<u8>` per body line plus a second full copy, so a signed 10 MiB attachment allocated about 184 000 buffers | One output buffer, one reusable line buffer, and a deferred-separator counter for the trailing blank lines |
-| P-09 | `docs/qa/performance-budget.md` | The signing path has no metric, so a DKIM change cannot be gated on timing | Recorded here: P-08 is verified by the independent verifier in `crates/sendust-core/tests/dkim.rs`, not by a timing claim |
+| P-09 | `docs/qa/performance-budget.md` | The signing path has no metric, so a DKIM change cannot be gated on timing | Closed in 1.5.0: `crates/sendust-core/tests/perf_dkim.rs` measures `DkimSigner::sign` over a small body, a 1 MiB body, a 10 MiB attachment and a scaling pair, against the budgets added to the [performance budget](../qa/performance-budget.md) §2 |
 
 ## 2. Measurement
 
@@ -89,4 +89,9 @@ is noise and no improvement is claimed for it.
   reference host is represented, and no relay latency, TLS handshake, or delivery
   time is claimed.
 - Not reviewed: the TypeScript facade, the binding's buffer copy, and the SMTP
-  client's I/O paths. The signing path has no budget (P-09).
+  client's I/O paths. The signing path had no budget when this audit closed; P-09
+  was closed in 1.5.0 with its own harness and budgets, and this audit does not
+  claim its numbers for that path.
+- P-08 is verified by the independent verifier in
+  `crates/sendust-core/tests/dkim.rs` and, since 1.5.0, gated on the signing
+  budgets.
