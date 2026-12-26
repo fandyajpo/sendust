@@ -86,6 +86,9 @@ jobs:
       - name: Documentation claims
         run: node scripts/check-doc-claims.mjs
 
+      - name: Error-code producibility
+        run: node scripts/check-error-codes.mjs
+
       - name: Version consistency
         run: node scripts/check-versions.mjs
 
@@ -94,6 +97,35 @@ jobs:
 
       - name: Secret scan
         run: node scripts/check-secrets.mjs
+
+  # Advisory signals, never a blocker: an advisory is a prompt to review a pin,
+  # not a reason an unrelated commit cannot land. `continue-on-error` keeps the
+  # run green while the log still carries the finding.
+  advisories:
+    name: Dependency advisories
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify pinned Rust toolchain
+        run: rustup show
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+
+      - name: Rust advisories
+        run: cargo audit
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+
+      - name: npm production advisories
+        run: npm audit --omit=dev --audit-level=high
 
   typescript:
     name: TypeScript (Node.js ${{ matrix.node-version }})

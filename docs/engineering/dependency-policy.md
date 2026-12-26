@@ -39,6 +39,8 @@ Test-only dependencies (MIME verification, fake SMTP/TLS tooling, benchmarks) ar
 
 `tokio` is a normal pin because the native client bounds every SMTP step with the caller's timer; `rustls` and `tokio-rustls` are normal pins because the native client builds the TLS configuration and classifies the typed rustls cause to distinguish `TLS_CERTIFICATE` from `TLS_HANDSHAKE`. They are the same versions the test harness uses, so the fixtures exercise the production TLS stack.
 
+Advisories are scanned in a non-blocking CI job (`advisories` in `.github/workflows/ci.yml`): `cargo audit` reads the committed `Cargo.lock` and `npm audit --omit=dev` reads the lockfile, neither ships, and a finding becomes a pin change through section 6. `taiki-e/install-action`, pinned by its major tag like the other actions in that workflow, is used only to fetch the `cargo-audit` binary; it is not a build dependency and reaches no artifact.
+
 ## 3. Feature and transitive policy
 
 - NO third-party SMTP engine may be reintroduced; that requires a superseding ADR. Pooling and connection reuse are outside MVP scope.
