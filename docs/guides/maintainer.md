@@ -46,6 +46,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 node scripts/check-architecture.mjs
 node scripts/check-docs.mjs
 node scripts/check-doc-claims.mjs       # guides vs code and forbidden claims
+node scripts/check-error-codes.mjs      # every catalogued code has a producer
 node scripts/check-secrets.mjs
 ```
 
@@ -85,7 +86,7 @@ Bun and Deno run the same files with their own runtime; the exact pins are in
 | TypeScript (Node 22/24/26) | Lint, format, typecheck, the Vitest suite |
 | Native binding (Node 22) | Built addon, binding tests, GC probe, runtime smokes, doc sample |
 | Native artifact (5 targets) | Native build and load, 61-test suite, tarball install with platform selection, Bun/Deno checks, behaviour harness, publish manifest |
-| Architecture and documentation | Module boundaries, links, registry parity, doc claims, secrets |
+| Architecture and documentation | Module boundaries, links, registry parity, doc claims, error-code producibility, secrets |
 | Bun/Deno entry points | The shared package imports and runs without native claims |
 
 ## 5. Documentation rules

@@ -115,7 +115,7 @@ export type ErrorCategory =
 | `TRANSPORT_BUSY` | busy | async | A send is already active on this native transport | No: the delivery engine queues sends; only the native layer reports this |
 | `INTERNAL` | internal | async | Invariant violation or unexpected panic | No, report bug |
 
-Codes are append-only within a major version. Removing or renaming a code is a breaking change.
+Codes are append-only within a major version. Removing or renaming a code is a breaking change. `scripts/check-error-codes.mjs` enforces the table from both sides: every catalogued code must be constructed by a non-test path in the core, the adapter, or the facade, or its row must mark it deprecated, and every code the core defines must appear here.
 
 ### 3.2 Error details
 
