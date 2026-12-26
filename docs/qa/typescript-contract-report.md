@@ -65,7 +65,8 @@ End-to-end status coverage through a live relay is proven in Rust (`accepts_a_si
 | Lowered cap | "honours a lowered attachment cap in the facade" | `LIMIT_ATTACHMENT_BYTES` |
 | No attachment shape | "rejects an attachment with neither a path nor content" | `VALIDATION_INVALID_ATTACHMENT` |
 | Unknown options | "rejects unknown option keys before touching the relay" | `VALIDATION_INVALID_OPTION`, no connection |
-| Auth method | "rejects an unsupported auth method" | `VALIDATION_INVALID_OPTION` |
+| Auth method | "reports an unsupported auth method with its own code" | `CONFIG_UNSUPPORTED_AUTH` |
+| Security mode | "reports an unsupported security mode with its own code" | `CONFIG_UNSUPPORTED_SECURITY` |
 | Validation before I/O | "validates a message before opening a connection" | Stable validation code, no connection |
 | Missing From | "reports a missing From as VALIDATION_MISSING_FROM" | `VALIDATION_MISSING_FROM` |
 | Version export | "exposes the package version" | String |
