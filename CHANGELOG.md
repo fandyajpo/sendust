@@ -18,6 +18,18 @@ tag format, version sources, and compatibility promises — are in
   reply is reported rather than worked around, and a refused `HELO` is the same
   `PROTOCOL_UNEXPECTED_RESPONSE` with the relay's code it always was.
 
+### Fixed
+
+- An unsupported `secure` value now fails with `CONFIG_UNSUPPORTED_SECURITY` and
+  an unsupported `auth.method` with `CONFIG_UNSUPPORTED_AUTH`, the codes the
+  error model documents for them, instead of `VALIDATION_INVALID_OPTION`. The
+  facade still types the values, so a well-typed call is unchanged; a runtime
+  value outside the three modes gets the configuration code.
+- A TLS peer that supports no protocol version or cipher suite this client offers
+  now reports `TLS_PROTOCOL`, the documented code for an unsupported version or
+  cipher, instead of `TLS_HANDSHAKE`. Certificate and hostname failures still
+  report `TLS_CERTIFICATE`, and every other handshake failure `TLS_HANDSHAKE`.
+
 ## [1.4.1] - 2026-11-27
 
 A performance patch from the Rust performance audit of the same day: the buffers

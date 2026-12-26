@@ -618,7 +618,7 @@ describe("sendust facade", () => {
     ).toThrow(SendustValidationError);
   });
 
-  it.skipIf(!available)("rejects an unsupported auth method", async () => {
+  it.skipIf(!available)("reports an unsupported auth method with its own code", async () => {
     const code = await errorCode(
       Promise.resolve().then(() =>
         createTransport({
@@ -629,7 +629,20 @@ describe("sendust facade", () => {
         } as never),
       ),
     );
-    expect(code).toBe("VALIDATION_INVALID_OPTION");
+    expect(code).toBe("CONFIG_UNSUPPORTED_AUTH");
+  });
+
+  it.skipIf(!available)("reports an unsupported security mode with its own code", async () => {
+    const code = await errorCode(
+      Promise.resolve().then(() =>
+        createTransport({
+          host: "127.0.0.1",
+          port: 1,
+          secure: "none",
+        } as never),
+      ),
+    );
+    expect(code).toBe("CONFIG_UNSUPPORTED_SECURITY");
   });
 
   it.skipIf(!available)("validates a message before opening a connection", async () => {

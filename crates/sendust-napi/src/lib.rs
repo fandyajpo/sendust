@@ -178,7 +178,7 @@ impl Transport {
         let security = match options.secure.as_str() {
             "tls" | "implicit-tls" => SmtpSecurity::ImplicitTls,
             "starttls" => SmtpSecurity::StartTls,
-            _ => return Err(to_napi(CoreError::new(ErrorCode::ValidationInvalidOption))),
+            _ => return Err(to_napi(CoreError::new(ErrorCode::ConfigUnsupportedSecurity))),
         };
 
         let mut config = SmtpConfig::new(options.host, port, security).map_err(to_napi)?;
@@ -199,9 +199,7 @@ impl Transport {
                     "plain" => AuthMechanism::Plain,
                     "login" => AuthMechanism::Login,
                     "xoauth2" => AuthMechanism::XOAuth2,
-                    _ => {
-                        return Err(to_napi(CoreError::new(ErrorCode::ValidationInvalidOption)));
-                    }
+                    _ => return Err(to_napi(CoreError::new(ErrorCode::ConfigUnsupportedAuth))),
                 };
                 credentials = credentials.with_mechanism(mechanism);
             }
@@ -671,5 +669,34 @@ mod tests {
 
         let error = transport.phase_error().expect("an error").reason.clone();
         assert!(error.contains("\"code\":\"TRANSPORT_CLOSED\""), "{error}");
+    }
+
+    #[test]
+    fn an_unsupported_security_mode_reports_its_own_code() {
+        let mut options = options();
+        options.secure = "none".to_string();
+
+        let error = Transport::new(options).err().expect("rejected").reason;
+        assert!(
+            error.contains("\"code\":\"CONFIG_UNSUPPORTED_SECURITY\""),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn an_unsupported_auth_mechanism_reports_its_own_code() {
+        let mut options = options();
+        options.auth = Some(AuthOptions {
+            user: "user".to_string(),
+            pass: Some("pass".to_string()),
+            access_token: None,
+            method: Some("cram-md5".to_string()),
+        });
+
+        let error = Transport::new(options).err().expect("rejected").reason;
+        assert!(
+            error.contains("\"code\":\"CONFIG_UNSUPPORTED_AUTH\""),
+            "{error}"
+        );
     }
 }

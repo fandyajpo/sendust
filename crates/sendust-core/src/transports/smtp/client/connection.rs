@@ -374,6 +374,10 @@ fn tls_error(error: std::io::Error) -> Error {
     {
         return Error::new(match rustls_error {
             rustls::Error::InvalidCertificate(_) => ErrorCode::TlsCertificate,
+            // A peer that supports no version or cipher suite this client offers
+            // is a negotiation the relay's configuration decides, not a failed
+            // handshake, so it keeps its own code.
+            rustls::Error::PeerIncompatible(_) => ErrorCode::TlsProtocol,
             _ => ErrorCode::TlsHandshake,
         });
     }
@@ -591,5 +595,17 @@ mod tests {
             None,
             "XOAUTH2 requested but not advertised"
         );
+    }
+
+    #[test]
+    fn a_peer_with_no_common_suite_is_a_protocol_error() {
+        let incompatible = std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            rustls::Error::PeerIncompatible(rustls::PeerIncompatible::NoCipherSuitesInCommon),
+        );
+        assert_eq!(tls_error(incompatible).code(), ErrorCode::TlsProtocol);
+
+        let transport = std::io::Error::new(std::io::ErrorKind::ConnectionReset, "reset");
+        assert_eq!(tls_error(transport).code(), ErrorCode::TlsHandshake);
     }
 }
