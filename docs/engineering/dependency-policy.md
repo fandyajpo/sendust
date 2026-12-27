@@ -41,6 +41,8 @@ Test-only dependencies (MIME verification, fake SMTP/TLS tooling, benchmarks) ar
 
 Advisories are scanned in a non-blocking CI job (`advisories` in `.github/workflows/ci.yml`): `cargo audit` reads the committed `Cargo.lock` and `npm audit --omit=dev` reads the lockfile, neither ships, and a finding becomes a pin change through section 6. `taiki-e/install-action`, pinned by its major tag like the other actions in that workflow, is used only to fetch the `cargo-audit` binary; it is not a build dependency and reaches no artifact.
 
+On its first run the job reported one open finding: **RUSTSEC-2023-0071** (`rsa` 0.9.10, medium — the Marvin timing side channel), whose patched line is `0.10.0`. Moving `rsa` to 0.10 is not a pin bump: 0.10 is built on `digest` 0.11, `sha2` 0.11 and `signature` 3, and renames the feature set to `encoding`/`getrandom`, so the pin table above, the signing code and the independent verifier change together. It is the next dependency change rather than part of 1.5.0. Sendust signs with the caller's key in process and exposes no remote decryption oracle, which bounds the exposure without closing it. `cargo audit` also warns that `pin-project-lite` 0.2.17 (transitive, through `tokio`) is yanked; no API change is involved.
+
 ## 3. Feature and transitive policy
 
 - NO third-party SMTP engine may be reintroduced; that requires a superseding ADR. Pooling and connection reuse are outside MVP scope.
