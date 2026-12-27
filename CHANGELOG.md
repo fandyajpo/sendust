@@ -8,6 +8,15 @@ tag format, version sources, and compatibility promises — are in
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [1.5.0] - 2026-12-26
+
+A relay that refuses `EHLO` is now asked `HELO`, three documented error codes
+that had no producer now have one, and the repository gains the two checks the
+Rust audit called for: a guard that fails when a catalogued code has no
+producing path, and a non-blocking advisory scan.
+
 ### Added
 
 - A relay that refuses `EHLO` with a 5xx is asked `HELO` instead, as RFC 5321
