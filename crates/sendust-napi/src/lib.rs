@@ -178,7 +178,11 @@ impl Transport {
         let security = match options.secure.as_str() {
             "tls" | "implicit-tls" => SmtpSecurity::ImplicitTls,
             "starttls" => SmtpSecurity::StartTls,
-            _ => return Err(to_napi(CoreError::new(ErrorCode::ConfigUnsupportedSecurity))),
+            _ => {
+                return Err(to_napi(CoreError::new(
+                    ErrorCode::ConfigUnsupportedSecurity,
+                )));
+            }
         };
 
         let mut config = SmtpConfig::new(options.host, port, security).map_err(to_napi)?;
